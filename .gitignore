@@ -1,0 +1,32 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+.blackboard/
+*.log
+node_modules/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local run data, recordings and generated archives
+HarvestRelay/
+*.zip
+*.mp4
+*.mov
+*.webm
+*.mkv
+
+# Only the synthetic verification evidence and demo guide belong in this release.
+/research/*
+!/research/phase5-verification.md
+!/research/harvestrelay-live-r24.zip
+/submission/*
+!/submission/demo-90s.md

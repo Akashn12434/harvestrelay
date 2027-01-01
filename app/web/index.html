@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HarvestRelay · Delivery operations</title>
+  <link rel="icon" href="/assets/harvest.png" type="image/png">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap toolbar">
+      <div class="brand"><span class="mark" aria-hidden="true"></span>HarvestRelay</div>
+      <div class="actions">
+        <span id="mode" class="pill neutral">Connecting</span>
+        <button id="export" class="secondary" disabled><span aria-hidden="true">↓</span> Export evidence</button>
+        <button id="create" class="primary" disabled><span aria-hidden="true">＋</span> New run</button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="run-meta">
+        <span id="date">Delivery operations</span>
+        <select id="runs" aria-label="Delivery run" hidden></select>
+      </div>
+      <h1 id="title">Tomato delivery</h1>
+      <div class="board-tools" id="board-tools" hidden>
+        <span class="connection"><i></i>Irys Blackboard</span>
+        <span id="revision"></span>
+        <button id="recover" class="text-button">Recover session</button>
+      </div>
+    </section>
+    <div id="notice" role="status" aria-live="polite" hidden></div>
+    <div id="empty" class="panel empty"><h2>Loading delivery runs…</h2></div>
+    <div id="workbench" hidden>
+      <section class="metrics" aria-label="Delivery totals">
+        <article><div class="metric-label"><span class="dot ordered"></span>Ordered</div>
+          <div class="value"><strong id="ordered">—</strong> kg</div><span id="order-count"></span></article>
+        <article><div class="metric-label"><span class="dot fulfilled"></span>Fulfilled</div>
+          <div class="value"><strong id="fulfilled">—</strong> kg</div>
+          <div class="progress"><span id="progress"></span></div><span id="percent"></span></article>
+        <article><div class="metric-label"><span class="dot shortfall"></span>Shortfall</div>
+          <div class="value"><strong id="shortfall">—</strong> kg</div><span id="short-count"></span></article>
+        <article><div class="metric-label"><span class="dot unused"></span>Unused stock</div>
+          <div class="value"><strong id="unused">—</strong> kg</div><span id="unused-info"></span></article>
+      </section>
+      <div class="grid">
+        <section class="panel allocation" aria-labelledby="allocation-heading">
+          <div class="section-header">
+            <h2 id="allocation-heading">Buyer allocation</h2>
+            <span class="pill" id="status"></span>
+          </div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Buyer quantities in kilograms">
+            <table>
+              <thead><tr><th>Buyer</th><th>Ordered</th><th>Packed</th><th>Standard</th>
+                <th>Substitute</th><th>Unmet</th></tr></thead>
+              <tbody id="allocations"></tbody>
+            </table>
+          </div>
+          <p class="table-note">All quantities in kg. Packed stock is included in the grade totals.</p>
+          <div class="review-row">
+            <div><strong id="review-label"></strong><p id="review-text"></p></div>
+            <button class="primary" id="approve">Approve plan</button>
+            <button class="secondary" id="review" hidden>Retry review</button>
+          </div>
+          <div id="challenges" hidden></div>
+        </section>
+        <section class="panel intake" aria-labelledby="intake-heading">
+          <div class="section-header"><h2 id="intake-heading">Message intake</h2></div>
+          <form id="message-form">
+            <label for="sender">Sender</label>
+            <select id="sender" required></select>
+            <label for="message">Message</label>
+            <textarea id="message" rows="3" maxlength="3000" required placeholder="Paste a grower or buyer update…"></textarea>
+            <div id="examples" hidden></div>
+            <button class="primary wide" type="submit" id="submit">Process message <span aria-hidden="true">→</span></button>
+          </form>
+          <section id="pending" hidden>
+            <h3 id="pending-label">Clarification needed</h3>
+            <blockquote id="pending-quote"></blockquote>
+            <p id="pending-reason"></p>
+            <form id="confirmation">
+              <label for="target">Confirm for</label>
+              <select id="target" required></select>
+              <div class="fields">
+                <label>Grade<select id="grade"><option value="standard">Standard</option><option value="small">Small</option></select></label>
+                <label>Quantity (kg)<input type="number" id="quantity" min="0" step="1" required></label>
+              </div>
+              <button class="primary wide">Confirm update</button>
+            </form>
+            <button class="secondary wide" id="retry" hidden>Retry intake</button>
+          </section>
+        </section>
+        <section class="panel history">
+          <div class="section-header"><h2>Decision history</h2><span id="decision-count"></span></div>
+          <div id="history"></div>
+        </section>
+        <section class="panel evidence">
+          <div class="section-header"><h2>Buyer restrictions</h2></div>
+          <div id="restrictions"></div>
+          <details id="sources">
+            <summary>Source evidence <span id="source-count"></span></summary>
+            <div id="evidence"></div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dialog id="new-run">
+    <form id="new-form">
+      <div class="section-header"><h2>New delivery run</h2><button type="button" class="close" aria-label="Close">×</button></div>
+      <p id="new-hint"></p>
+      <label for="run-id">Run ID</label>
+      <input id="run-id" required maxlength="64" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]{0,63}">
+      <label for="delivery-date">Delivery date</label>
+      <input id="delivery-date" type="date" required>
+      <label id="manifest-label" hidden>Delivery manifest (JSON)<input type="file" id="manifest" accept=".json,application/json"></label>
+      <p id="new-error" role="alert"></p>
+      <button class="primary wide">Create run</button>
+    </form>
+  </dialog>
+  <dialog id="inspection">
+    <div class="section-header"><h2 id="inspection-title">Supporting evidence</h2>
+      <button class="close" aria-label="Close">×</button></div>
+    <div id="inspection-body"></div>
+  </dialog>
+</body>
+</html>

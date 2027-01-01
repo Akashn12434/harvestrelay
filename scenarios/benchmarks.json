@@ -1,0 +1,123 @@
+{
+  "delivery_run": {
+    "run_id": "tomatoes-run-001",
+    "board_id": "tomatoes-run-001",
+    "delivery_date": "2027-01-01",
+    "orders": [
+      {
+        "order_id": "salad", "buyer_id": "salad-bar", "confirmed_kg": 8,
+        "confirmation_order": 1, "packed": [{"lot_id": "A-standard", "kg": 8}]
+      },
+      {"order_id": "restaurant", "buyer_id": "restaurant", "confirmed_kg": 10, "confirmation_order": 2},
+      {"order_id": "cafe", "buyer_id": "cafe", "confirmed_kg": 6, "confirmation_order": 3}
+    ],
+    "stock_lots": [
+      {"lot_id": "A-standard", "grower_id": "A", "grade": "standard", "total_kg": 14},
+      {
+        "lot_id": "B-small", "grower_id": "B", "grade": "small", "total_kg": 6,
+        "evidence": {
+          "source_id": "offer-1", "sender": "Grower B", "quote": "I have 6 kg of small tomatoes.",
+          "timestamp": "2027-01-01T07:00:00+05:30"
+        }
+      }
+    ],
+    "restrictions": [
+      {"order_id": "restaurant", "buyer_id": "restaurant", "allow_substitute": true, "max_substitute_kg": 6},
+      {"order_id": "cafe", "buyer_id": "cafe", "allow_substitute": true, "max_substitute_kg": 4}
+    ]
+  },
+  "cases": [
+    {
+      "name": "01_competing_orders",
+      "expected": {
+        "fulfilled_kg": 20, "restaurant": {"standard": 6, "small": 4},
+        "cafe": {"standard": 0, "small": 2}, "unused": {}
+      }
+    },
+    {
+      "name": "02_reduced_limit",
+      "changes": {
+        "restrictions": [
+          {"order_id": "restaurant", "buyer_id": "restaurant", "allow_substitute": true, "max_substitute_kg": 2},
+          {"order_id": "cafe", "buyer_id": "cafe", "allow_substitute": true, "max_substitute_kg": 4}
+        ]
+      },
+      "expected": {
+        "fulfilled_kg": 20, "restaurant": {"standard": 6, "small": 2},
+        "cafe": {"standard": 0, "small": 4}, "unused": {}
+      }
+    },
+    {
+      "name": "03_more_standard_stock",
+      "changes": {
+        "restrictions": [
+          {"order_id": "restaurant", "buyer_id": "restaurant", "allow_substitute": true, "max_substitute_kg": 2},
+          {"order_id": "cafe", "buyer_id": "cafe", "allow_substitute": true, "max_substitute_kg": 4}
+        ],
+        "stock_lots": [
+          {"lot_id": "A-standard", "grower_id": "A", "grade": "standard", "total_kg": 14},
+          {"lot_id": "B-small", "grower_id": "B", "grade": "small", "total_kg": 6},
+          {"lot_id": "B-standard", "grower_id": "B", "grade": "standard", "total_kg": 2}
+        ]
+      },
+      "expected": {
+        "fulfilled_kg": 22, "restaurant": {"standard": 8, "small": 2},
+        "cafe": {"standard": 0, "small": 4}, "unused": {}
+      }
+    },
+    {
+      "name": "04_permission_revoked",
+      "changes": {
+        "restrictions": [
+          {"order_id": "restaurant", "buyer_id": "restaurant", "allow_substitute": false, "max_substitute_kg": 0},
+          {"order_id": "cafe", "buyer_id": "cafe", "allow_substitute": true, "max_substitute_kg": 4}
+        ]
+      },
+      "expected": {
+        "fulfilled_kg": 18, "restaurant": {"standard": 6, "small": 0},
+        "cafe": {"standard": 0, "small": 4}, "unused": {"B-small": 2}
+      }
+    },
+    {
+      "name": "05_standard_only_cafe",
+      "changes": {
+        "restrictions": [
+          {"order_id": "restaurant", "buyer_id": "restaurant", "allow_substitute": true, "max_substitute_kg": 6},
+          {"order_id": "cafe", "buyer_id": "cafe", "allow_substitute": false, "max_substitute_kg": 0}
+        ]
+      },
+      "expected": {
+        "fulfilled_kg": 20, "restaurant": {"standard": 4, "small": 6},
+        "cafe": {"standard": 2, "small": 0}, "unused": {}
+      }
+    },
+    {
+      "name": "06_duplicate_offer",
+      "replay_offer": "offer-1",
+      "expected": {
+        "fulfilled_kg": 20, "restaurant": {"standard": 6, "small": 4},
+        "cafe": {"standard": 0, "small": 2}, "unused": {}
+      }
+    },
+    {
+      "name": "07_ambiguous_quantity",
+      "changes": {
+        "pending_evidence": [
+          {"source_id": "offer-2", "sender": "Grower B", "quote": "I can send another six",
+           "timestamp": "2027-01-01T07:10:00+05:30"}
+        ]
+      },
+      "expected": {"blocked": "Clarify message offer-2"}
+    },
+    {
+      "name": "08_stock_below_packed",
+      "changes": {
+        "stock_lots": [
+          {"lot_id": "A-standard", "grower_id": "A", "grade": "standard", "total_kg": 7},
+          {"lot_id": "B-small", "grower_id": "B", "grade": "small", "total_kg": 6}
+        ]
+      },
+      "expected": {"blocked": "7 kg reported but 8 kg already packed"}
+    }
+  ]
+}
